@@ -1,7 +1,8 @@
 // Started with https://docs.flutter.dev/development/ui/widgets-intro
 import 'package:flutter/material.dart';
 import 'package:to_dont_list/objects/pokemon.dart';
-import 'package:to_dont_list/widgets/to_do_items.dart';
+import 'package:to_dont_list/objects/starters.dart';
+import 'package:to_dont_list/widgets/generation_tile.dart';
 
 class ToDoList extends StatefulWidget {
   const ToDoList({super.key});
@@ -86,47 +87,17 @@ class _ToDoListState extends State<ToDoList> {
   }
 
   void _loadStarterPokemon(){
-    items.addAll([
-      //Gen 1
-      Pokemon(name: "Bulbasaur", type: "grass"),
-      Pokemon(name: "Charmander", type: "fire"),
-      Pokemon(name: "Squirtle", type: "water"),
-      //Gen 2
-      Pokemon(name: "Chikorita", type: "grass"),
-      Pokemon(name: "Cyndaquil", type: "fire"),
-      Pokemon(name: "Tododile", type: "water"),
-      //Gen 3
-      Pokemon(name: "Treecko", type: "grass"),
-      Pokemon(name: "Torchic", type: "fire"),
-      Pokemon(name: "Mudkip", type: "water"),
-      //Might keep it small for the sake of not having to scroll so much
-      /*//Gen 4
-      Item(name: "Turtwig", type: "grass"),
-      Item(name: "Chimchar", type: "fire"),
-      Item(name: "Piplup", type: "water"),
-      //Gen 5
-      Item(name: "Snivy", type: "grass"),
-      Item(name: "Tepig", type: "fire"),
-      Item(name: "Oshawott", type: "water"),
-      //Gen 6
-      Item(name: "Chespin", type: "grass"),
-      Item(name: "Fennekin", type: "fire"),
-      Item(name: "Froakie", type: "water"),
-      //Gen 7
-      Item(name: "Rowlet", type: "grass"),
-      Item(name: "Litten", type: "fire"),
-      Item(name: "Popplio", type: "water"),
-      //Gen 8
-      Item(name: "Grookie", type: "grass"),
-      Item(name: "Scorbunny", type: "fire"),
-      Item(name: "Sobble", type: "water"),
-      // Gen 9
-      Item(name: "Spirigatito", type: "grass"),
-      Item(name: "Fuecoco", type: "fire"),
-      Item(name: "Quaxly", type: "water"),*/
-    ]);
+    items.addAll(loadStarterPokemon());
   }
 
+  // Groups the Pokemon by generation, keeping them in list order.
+  Map<int, List<Pokemon>> get _pokemonByGeneration {
+    final groups = <int, List<Pokemon>>{};
+    for (final pokemon in items) {
+      groups.putIfAbsent(pokemon.generation, () => []).add(pokemon);
+    }
+    return groups;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -134,15 +105,22 @@ class _ToDoListState extends State<ToDoList> {
         appBar: AppBar(
           title: const Text('Pokedex'),
         ),
+        // One drop-down per generation instead of one long list.
+        // Generation 1 starts open; bottom padding keeps the last
+        // section above the zone buttons.
         body: ListView(
-          padding: const EdgeInsets.symmetric(vertical: 8.0),
-          children: items.map((item) {
-            return ToDoListItem(
-              item: item,
+          padding: const EdgeInsets.only(top: 8.0, bottom: 88.0),
+          children: _pokemonByGeneration.entries.map((entry) {
+            return GenerationTile(
+              generation: entry.key,
+              pokemon: entry.value,
               //Completed going to be repurposed as Caught or !Caught
-              caught: _itemSet.contains(item),
+              caughtSet: _itemSet,
+              region: generationRegions[entry.key],
+              games: generationGames[entry.key],
+              initiallyExpanded: entry.key == 1,
             );
-          }).toList(),  
+          }).toList(),
         ),
         floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
         floatingActionButton: Stack(
